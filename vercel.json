@@ -3,9 +3,12 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "env": {
+    "PUBLIC_APP_URL": "https://thesun-resturant.vercel.app"
+  },
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "firebase-applet-config.json"
+      "includeFiles": "{api/_app.mjs,firebase-applet-config.json}"
     }
   },
   "rewrites": [

@@ -63,6 +63,7 @@ import { calculateMilestoneDiscountAmount } from '../utils/loyaltyMath.ts';
 import { normalizeServerlessApiUrl } from '../utils/apiUrl.ts';
 import { sanitizeDishImageUrl } from '../utils/imageUpload.ts';
 import { sanitizeHeroSlides } from '../utils/heroSlides.ts';
+import { resolvePublicAppOrigin } from '../utils/qrUrl.ts';
 
 const OPS_ROLES = ['super_admin', 'owner', 'manager', 'kitchen', 'waiter', 'delivery'];
 const ADMIN_ROLES = ['super_admin', 'owner', 'manager'];
@@ -136,6 +137,7 @@ export function createApiApp(options?: ApiAppOptions) {
     res.json({
       ok: true,
       mode: options?.onBroadcast ? 'realtime-ws' : 'serverless',
+      publicOrigin: resolvePublicAppOrigin(process.env),
     });
   });
 
@@ -212,6 +214,7 @@ export function createApiApp(options?: ApiAppOptions) {
       const activeRewards = await db.select().from(rewards).where(eq(rewards.isActive, true));
       res.json({
         ...payload,
+        publicOrigin: resolvePublicAppOrigin(process.env),
         promotions: activePromos.map((p) => ({
           ...p,
           discountValue: Number(p.discountValue),

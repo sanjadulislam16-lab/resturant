@@ -76,6 +76,7 @@ interface AppContextValue {
   navigate: (next: AppRoute, options?: { trackToken?: string; orderNumber?: string }) => void;
   loading: boolean;
   bootstrapError: string | null;
+  publicOrigin: string | null;
   restaurant: RestaurantInfo | null;
   settings: RestaurantSettingsData | null;
   categories: FoodCategory[];
@@ -163,6 +164,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<AppRoute>(initial.route);
   const [loading, setLoading] = useState(true);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [publicOrigin, setPublicOrigin] = useState<string | null>(null);
   const [restaurant, setRestaurant] = useState<RestaurantInfo | null>(null);
   const [settings, setSettings] = useState<RestaurantSettingsData | null>(null);
   const [categories, setCategories] = useState<FoodCategory[]>([]);
@@ -344,6 +346,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await fetch('/api/bootstrap');
       const data = await parseJsonSafe<{
+        publicOrigin?: string | null;
         restaurant?: RestaurantInfo;
         settings?: RestaurantSettingsData;
         categories?: FoodCategory[];
@@ -357,6 +360,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) {
         throw new Error(data?.error || `Failed to load catalog (${res.status})`);
       }
+      setPublicOrigin(data.publicOrigin || null);
       setRestaurant(data.restaurant || null);
       setSettings(data.settings || null);
       setCategories(data.categories || []);
@@ -687,6 +691,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         navigate,
         loading,
         bootstrapError,
+        publicOrigin,
         restaurant,
         settings,
         categories,

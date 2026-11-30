@@ -2979,6 +2979,49 @@ function normalizeServerlessApiUrl(url) {
   return normalizeVercelApiUrl(normalizeNetlifyApiUrl(url));
 }
 
+// src/utils/qrUrl.ts
+var DEFAULT_PUBLIC_APP_ORIGIN = "https://thesun-resturant.vercel.app";
+function isVercelProtectedPreviewOrigin(url) {
+  try {
+    const { hostname } = new URL(url);
+    if (!hostname.endsWith(".vercel.app")) return false;
+    const subdomain = hostname.slice(0, -".vercel.app".length);
+    return /^.+-[a-z0-9]{8,12}-[a-z0-9-]+$/i.test(subdomain);
+  } catch {
+    return false;
+  }
+}
+function isNonPublicAppOrigin(url) {
+  if (!url.trim()) return true;
+  if (isVercelProtectedPreviewOrigin(url)) return true;
+  try {
+    const { hostname } = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "0.0.0.0" || hostname.endsWith(".local") || hostname.endsWith(".run.app") || hostname.endsWith(".webcontainer.io") || hostname.endsWith(".stackblitz.io");
+  } catch {
+    return true;
+  }
+}
+function resolvePublicAppOrigin(env) {
+  const candidates = [
+    env.PUBLIC_APP_URL,
+    env.VERCEL_PROJECT_PRODUCTION_URL,
+    env.DEPLOY_PRIME_URL && !isNonPublicAppOrigin(env.DEPLOY_PRIME_URL) ? env.DEPLOY_PRIME_URL : void 0,
+    env.URL
+  ];
+  for (const raw of candidates) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+      if (!isNonPublicAppOrigin(parsed.origin)) {
+        return parsed.origin;
+      }
+    } catch {
+    }
+  }
+  return DEFAULT_PUBLIC_APP_ORIGIN;
+}
+
 // src/server/createApiApp.ts
 var OPS_ROLES = ["super_admin", "owner", "manager", "kitchen", "waiter", "delivery"];
 var ADMIN_ROLES = ["super_admin", "owner", "manager"];
@@ -3032,7 +3075,8 @@ function createApiApp(options) {
   app.get("/api/health", (_req, res) => {
     res.json({
       ok: true,
-      mode: options?.onBroadcast ? "realtime-ws" : "serverless"
+      mode: options?.onBroadcast ? "realtime-ws" : "serverless",
+      publicOrigin: resolvePublicAppOrigin(process.env)
     });
   });
   app.get("/api/supabase-status", async (_req, res) => {
@@ -3097,6 +3141,7 @@ function createApiApp(options) {
       const activeRewards = await db.select().from(rewards).where(eq4(rewards.isActive, true));
       res.json({
         ...payload,
+        publicOrigin: resolvePublicAppOrigin(process.env),
         promotions: activePromos.map((p) => ({
           ...p,
           discountValue: Number(p.discountValue),
