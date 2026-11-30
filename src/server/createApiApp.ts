@@ -190,7 +190,13 @@ export function createApiApp(options?: ApiAppOptions) {
       next();
     } catch (err) {
       console.error('Database initialization failed:', err);
-      res.status(503).json({ error: 'Database service temporarily unavailable' });
+      const target = resolveDbTarget(process.env);
+      const hasAnyDbConfig =
+        Boolean(target.connectionString) || Boolean(process.env.SQL_HOST?.trim());
+      const message = !hasAnyDbConfig
+        ? 'Database connection is not configured. Add DATABASE_URL in Vercel Environment Variables and redeploy.'
+        : target.error || (err instanceof Error ? err.message : 'Database service temporarily unavailable');
+      res.status(503).json({ error: message });
     }
   });
 
@@ -2365,6 +2371,15 @@ export function createApiApp(options?: ApiAppOptions) {
     } catch (err) {
       console.error('Contact error:', err);
       res.status(500).json({ error: 'Failed to send message' });
+    }
+  });
+
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('Unhandled API error:', err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Internal server error',
+      });
     }
   });
 

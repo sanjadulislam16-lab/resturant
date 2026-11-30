@@ -34,9 +34,13 @@ function resolveFirebaseProjectId(): string | undefined {
   return undefined;
 }
 
-if (!getApps().length) {
-  const projectId = resolveFirebaseProjectId();
-  initializeApp(projectId ? { projectId } : undefined);
+try {
+  if (!getApps().length) {
+    const projectId = resolveFirebaseProjectId();
+    initializeApp(projectId ? { projectId } : undefined);
+  }
+} catch (err) {
+  console.error('Firebase Admin initialization warning:', err);
 }
 
 export const adminAuth = getAuth();

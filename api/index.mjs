@@ -2368,9 +2368,13 @@ function resolveFirebaseProjectId() {
   }
   return void 0;
 }
-if (!getApps().length) {
-  const projectId = resolveFirebaseProjectId();
-  initializeApp(projectId ? { projectId } : void 0);
+try {
+  if (!getApps().length) {
+    const projectId = resolveFirebaseProjectId();
+    initializeApp(projectId ? { projectId } : void 0);
+  }
+} catch (err) {
+  console.error("Firebase Admin initialization warning:", err);
 }
 var adminAuth = getAuth();
 
@@ -3013,8 +3017,8 @@ function validateBoundedNumber(value, min, max, errorMessage) {
   return null;
 }
 function createApiApp(options) {
-  const app2 = express();
-  app2.use((req, _res, next) => {
+  const app = express();
+  app.use((req, _res, next) => {
     req.url = normalizeServerlessApiUrl(req.url);
     const preParsedReq = req;
     if (preParsedReq.body !== void 0 && preParsedReq.readableEnded && !preParsedReq._body) {
@@ -3022,14 +3026,14 @@ function createApiApp(options) {
     }
     next();
   });
-  app2.use(express.json({ limit: "5mb" }));
-  app2.get("/api/health", (_req, res) => {
+  app.use(express.json({ limit: "5mb" }));
+  app.get("/api/health", (_req, res) => {
     res.json({
       ok: true,
       mode: options?.onBroadcast ? "realtime-ws" : "serverless"
     });
   });
-  app2.get("/api/supabase-status", async (_req, res) => {
+  app.get("/api/supabase-status", async (_req, res) => {
     const target = resolveDbTarget(process.env);
     const detectedEnvKeys = [
       "DATABASE_URL",
@@ -3071,16 +3075,19 @@ function createApiApp(options) {
   });
   const broadcast = options?.onBroadcast ?? (() => {
   });
-  app2.use("/api", async (_req, res, next) => {
+  app.use("/api", async (_req, res, next) => {
     try {
       await ensureDatabaseSeeded();
       next();
     } catch (err) {
       console.error("Database initialization failed:", err);
-      res.status(503).json({ error: "Database service temporarily unavailable" });
+      const target = resolveDbTarget(process.env);
+      const hasAnyDbConfig = Boolean(target.connectionString) || Boolean(process.env.SQL_HOST?.trim());
+      const message = !hasAnyDbConfig ? "Database connection is not configured. Add DATABASE_URL in Vercel Environment Variables and redeploy." : target.error || (err instanceof Error ? err.message : "Database service temporarily unavailable");
+      res.status(503).json({ error: message });
     }
   });
-  app2.get("/api/bootstrap", async (_req, res) => {
+  app.get("/api/bootstrap", async (_req, res) => {
     try {
       const payload = await getFullMenuPayload();
       if (!payload) return res.status(404).json({ error: "Restaurant not configured" });
@@ -3104,7 +3111,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load restaurant catalog" });
     }
   });
-  app2.get("/api/qr/:tableNumber", async (req, res) => {
+  app.get("/api/qr/:tableNumber", async (req, res) => {
     try {
       const tableNum = String(req.params.tableNumber).trim().toUpperCase();
       const [table] = await db.select().from(restaurantTables).where(eq4(restaurantTables.tableNumber, tableNum)).limit(1);
@@ -3118,7 +3125,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to verify table QR code" });
     }
   });
-  app2.post("/api/auth/register", rateLimit(20, 6e4), async (req, res) => {
+  app.post("/api/auth/register", rateLimit(20, 6e4), async (req, res) => {
     try {
       const { name, email, phone, password, referralCode } = req.body;
       if (!name?.trim() || !email?.trim() || !password || password.length < 6) {
@@ -3175,7 +3182,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Registration failed" });
     }
   });
-  app2.post("/api/auth/login", rateLimit(30, 6e4), async (req, res) => {
+  app.post("/api/auth/login", rateLimit(30, 6e4), async (req, res) => {
     try {
       const { email, password } = req.body;
       if (!email?.trim() || !password) {
@@ -3199,7 +3206,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Login failed" });
     }
   });
-  app2.post("/api/auth/firebase-sync", requireAuth, async (req, res) => {
+  app.post("/api/auth/firebase-sync", requireAuth, async (req, res) => {
     try {
       if (!req.authUser) return res.status(401).json({ error: "Unauthorized" });
       const user = await getOrCreateFirebaseUser(req.authUser.uid, req.authUser.email, req.authUser.name);
@@ -3209,10 +3216,10 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to sync user profile" });
     }
   });
-  app2.get("/api/auth/me", requireAuth, (req, res) => {
+  app.get("/api/auth/me", requireAuth, (req, res) => {
     res.json({ user: req.authUser });
   });
-  app2.post("/api/orders", rateLimit(25, 6e4), optionalAuth, async (req, res) => {
+  app.post("/api/orders", rateLimit(25, 6e4), optionalAuth, async (req, res) => {
     try {
       const {
         orderType,
@@ -3572,7 +3579,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to submit order. Please try again." });
     }
   });
-  app2.get("/api/orders/track", async (req, res) => {
+  app.get("/api/orders/track", async (req, res) => {
     try {
       const token = typeof req.query.token === "string" ? req.query.token.trim() : "";
       const orderNumber = typeof req.query.orderNumber === "string" ? req.query.orderNumber.trim().toUpperCase() : "";
@@ -3603,7 +3610,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to retrieve order tracking details." });
     }
   });
-  app2.patch(
+  app.patch(
     "/api/orders/:id/status",
     requireAuth,
     requireRole(OPS_ROLES),
@@ -3691,7 +3698,7 @@ function createApiApp(options) {
       }
     }
   );
-  app2.patch(
+  app.patch(
     "/api/orders/:id/discount",
     requireAuth,
     requireRole(OPS_ROLES),
@@ -3771,7 +3778,7 @@ function createApiApp(options) {
       }
     }
   );
-  app2.post("/api/orders/:id/pay", optionalAuth, async (req, res) => {
+  app.post("/api/orders/:id/pay", optionalAuth, async (req, res) => {
     try {
       const orderId = Number(req.params.id);
       const { method, amount, splitIndex, tipAmount, paymentPayload, manualDiscountPercent, manualDiscountLabel } = req.body;
@@ -3868,7 +3875,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Payment processing failed" });
     }
   });
-  app2.post("/api/orders/:id/review", optionalAuth, async (req, res) => {
+  app.post("/api/orders/:id/review", optionalAuth, async (req, res) => {
     try {
       const orderId = Number(req.params.id);
       const { foodItemId, customerName, rating, comment } = req.body;
@@ -3897,7 +3904,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to submit review" });
     }
   });
-  app2.get("/api/customer/profile", requireAuth, async (req, res) => {
+  app.get("/api/customer/profile", requireAuth, async (req, res) => {
     try {
       const userId = req.authUser.id;
       let [customer] = await db.select().from(customers).where(eq4(customers.userId, userId)).limit(1);
@@ -3928,7 +3935,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load profile" });
     }
   });
-  app2.patch("/api/customer/profile", requireAuth, async (req, res) => {
+  app.patch("/api/customer/profile", requireAuth, async (req, res) => {
     try {
       const { name, phone, birthday } = req.body;
       const userId = req.authUser.id;
@@ -3946,7 +3953,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to update profile" });
     }
   });
-  app2.post("/api/customer/addresses", requireAuth, async (req, res) => {
+  app.post("/api/customer/addresses", requireAuth, async (req, res) => {
     try {
       const { label, street, apartment, city, zone, instructions } = req.body;
       if (!label?.trim() || !street?.trim() || !city?.trim()) {
@@ -3969,7 +3976,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to save address" });
     }
   });
-  app2.post("/api/customer/rewards/redeem", requireAuth, async (req, res) => {
+  app.post("/api/customer/rewards/redeem", requireAuth, async (req, res) => {
     try {
       const { rewardId } = req.body;
       const [reward] = await db.select().from(rewards).where(eq4(rewards.id, rewardId)).limit(1);
@@ -3993,7 +4000,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to redeem reward" });
     }
   });
-  app2.post("/api/waiter-requests", rateLimit(20, 6e4), async (req, res) => {
+  app.post("/api/waiter-requests", rateLimit(20, 6e4), async (req, res) => {
     try {
       const { tableNumber, requestType, note } = req.body;
       if (!tableNumber?.trim() || !requestType?.trim()) {
@@ -4021,7 +4028,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to send request to floor staff" });
     }
   });
-  app2.get("/api/waiter-requests", requireAuth, requireRole(OPS_ROLES), async (_req, res) => {
+  app.get("/api/waiter-requests", requireAuth, requireRole(OPS_ROLES), async (_req, res) => {
     try {
       const list = await db.select().from(waiterRequests).orderBy(desc2(waiterRequests.createdAt)).limit(50);
       res.json({
@@ -4032,7 +4039,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load waiter requests" });
     }
   });
-  app2.patch("/api/waiter-requests/:id", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
+  app.patch("/api/waiter-requests/:id", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       const { status } = req.body;
@@ -4049,7 +4056,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to update waiter request" });
     }
   });
-  app2.get("/api/tables", async (_req, res) => {
+  app.get("/api/tables", async (_req, res) => {
     try {
       res.json({ tables: await getHydratedTables() });
     } catch (err) {
@@ -4057,7 +4064,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load tables" });
     }
   });
-  app2.post("/api/tables", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.post("/api/tables", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const { tableNumber, label, capacity, zone, shape } = req.body;
       if (!tableNumber?.trim() || !label?.trim()) {
@@ -4089,7 +4096,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to create table (ensure table number is unique)." });
     }
   });
-  app2.patch("/api/tables/:id", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
+  app.patch("/api/tables/:id", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       const { label, capacity, zone, status, currentGuestName, assignedStaffId } = req.body;
@@ -4111,7 +4118,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to update table" });
     }
   });
-  app2.delete("/api/tables/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.delete("/api/tables/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       await db.delete(restaurantTables).where(eq4(restaurantTables.id, id));
@@ -4122,7 +4129,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to delete table" });
     }
   });
-  app2.post("/api/tables/transfer", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
+  app.post("/api/tables/transfer", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
     try {
       const { fromTableId, toTableId } = req.body;
       const [fromTbl] = await db.select().from(restaurantTables).where(eq4(restaurantTables.id, fromTableId)).limit(1);
@@ -4150,7 +4157,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to transfer table order" });
     }
   });
-  app2.get("/api/ops/orders", requireAuth, requireRole(OPS_ROLES), async (_req, res) => {
+  app.get("/api/ops/orders", requireAuth, requireRole(OPS_ROLES), async (_req, res) => {
     try {
       const rows = await db.select().from(orders).orderBy(desc2(orders.createdAt)).limit(100);
       const hydrated = await hydrateOrders(rows);
@@ -4160,7 +4167,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load orders" });
     }
   });
-  app2.post("/api/delivery/:orderId/assign", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
+  app.post("/api/delivery/:orderId/assign", requireAuth, requireRole(OPS_ROLES), async (req, res) => {
     try {
       const orderId = Number(req.params.orderId);
       const { staffId, deliveryStatus } = req.body;
@@ -4200,7 +4207,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to update delivery assignment" });
     }
   });
-  app2.post("/api/admin/menu", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.post("/api/admin/menu", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const { name, categoryId, description, price, discountPercent, offerLabel, imageUrl, isVegetarian, prepTimeMinutes, stockQuantity, ingredients, allergens } = req.body;
       if (!name?.trim() || !categoryId || !price) {
@@ -4250,7 +4257,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to create menu item" });
     }
   });
-  app2.patch("/api/admin/menu/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.patch("/api/admin/menu/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       const { name, price, discountPercent, offerLabel, isAvailable, stockQuantity, description, imageUrl } = req.body;
@@ -4286,7 +4293,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to update menu item" });
     }
   });
-  app2.delete("/api/admin/menu/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.delete("/api/admin/menu/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       await db.delete(foodItems).where(eq4(foodItems.id, id));
@@ -4297,7 +4304,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to delete menu item" });
     }
   });
-  app2.get("/api/admin/staff", requireAuth, requireRole(OPS_ROLES), async (_req, res) => {
+  app.get("/api/admin/staff", requireAuth, requireRole(OPS_ROLES), async (_req, res) => {
     try {
       const members = await db.select().from(staff).orderBy(staff.id);
       res.json({ staff: members });
@@ -4306,7 +4313,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load staff" });
     }
   });
-  app2.post("/api/admin/staff", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.post("/api/admin/staff", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const { name, email, phone, role, assignedZone, password } = req.body;
       if (!name?.trim() || !email?.trim() || !role) {
@@ -4344,7 +4351,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to add staff member" });
     }
   });
-  app2.patch("/api/admin/staff/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.patch("/api/admin/staff/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       const { role, shiftStatus, assignedZone } = req.body;
@@ -4363,7 +4370,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to update staff" });
     }
   });
-  app2.delete("/api/admin/staff/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.delete("/api/admin/staff/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       await db.delete(staff).where(eq4(staff.id, id));
@@ -4374,7 +4381,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to delete staff" });
     }
   });
-  app2.get("/api/admin/customers", requireAuth, requireRole(ADMIN_ROLES), async (_req, res) => {
+  app.get("/api/admin/customers", requireAuth, requireRole(ADMIN_ROLES), async (_req, res) => {
     try {
       const rows = await db.select().from(customers).orderBy(desc2(customers.totalPoints));
       res.json({
@@ -4385,7 +4392,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load customers" });
     }
   });
-  app2.post("/api/admin/promotions", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.post("/api/admin/promotions", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const { code, title, description, discountType, discountValue, minOrderAmount } = req.body;
       const normalizedCode = code?.trim().toUpperCase();
@@ -4414,7 +4421,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to create promotion" });
     }
   });
-  app2.delete("/api/admin/promotions/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.delete("/api/admin/promotions/:id", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const id = Number(req.params.id);
       if (!Number.isInteger(id) || id <= 0) {
@@ -4433,7 +4440,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to delete promotion" });
     }
   });
-  app2.patch("/api/admin/settings", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
+  app.patch("/api/admin/settings", requireAuth, requireRole(ADMIN_ROLES), async (req, res) => {
     try {
       const [restaurant] = await db.select().from(restaurants).limit(1);
       const {
@@ -4508,7 +4515,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to update restaurant settings" });
     }
   });
-  app2.get("/api/admin/analytics", requireAuth, requireRole(ADMIN_ROLES), async (_req, res) => {
+  app.get("/api/admin/analytics", requireAuth, requireRole(ADMIN_ROLES), async (_req, res) => {
     try {
       const [allOrders, allItems, allTables, allCustomers, allStaff, allOrderItems, allPayments, recentLogs] = await Promise.all([
         db.select().from(orders).orderBy(desc2(orders.createdAt)).limit(500),
@@ -4608,7 +4615,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to generate analytics report" });
     }
   });
-  app2.get("/api/notifications", optionalAuth, async (_req, res) => {
+  app.get("/api/notifications", optionalAuth, async (_req, res) => {
     try {
       const list = await db.select().from(notifications).orderBy(desc2(notifications.createdAt)).limit(20);
       res.json({ notifications: list });
@@ -4617,7 +4624,7 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to load notifications" });
     }
   });
-  app2.post("/api/contact", rateLimit(10, 6e4), async (req, res) => {
+  app.post("/api/contact", rateLimit(10, 6e4), async (req, res) => {
     try {
       const { name, email, subject, message } = req.body;
       if (!name?.trim() || !email?.trim() || !message?.trim()) {
@@ -4635,12 +4642,38 @@ function createApiApp(options) {
       res.status(500).json({ error: "Failed to send message" });
     }
   });
-  return app2;
+  app.use((err, _req, res, _next) => {
+    console.error("Unhandled API error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : "Internal server error"
+      });
+    }
+  });
+  return app;
 }
 
 // src/server/vercelEntry.ts
-var app = createApiApp();
-var vercelEntry_default = app;
+var cachedApp = null;
+function handler(req, res) {
+  try {
+    if (!cachedApp) {
+      cachedApp = createApiApp();
+    }
+    return cachedApp(req, res);
+  } catch (err) {
+    console.error("Serverless API handler error:", err);
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify({
+          error: err instanceof Error ? err.message : "Server initialization error"
+        })
+      );
+    }
+  }
+}
 export {
-  vercelEntry_default as default
+  handler as default
 };
