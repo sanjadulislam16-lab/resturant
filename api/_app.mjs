@@ -4,9 +4,6 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// src/server/vercelEntry.ts
-import "dotenv/config";
-
 // src/server/createApiApp.ts
 import crypto2 from "node:crypto";
 import bcrypt2 from "bcryptjs";
