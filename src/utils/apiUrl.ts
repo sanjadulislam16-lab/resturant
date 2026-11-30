@@ -18,7 +18,11 @@ export function normalizeVercelApiUrl(url: string): string {
     return url;
   }
   const parsed = new URL(url, 'http://localhost');
-  if (parsed.pathname === '/api/index' || parsed.pathname === '/api/index/') {
+  if (
+    parsed.pathname === '/api/index' ||
+    parsed.pathname === '/api/index/' ||
+    parsed.pathname === '/api/index.mjs'
+  ) {
     const rawPath = (parsed.searchParams.get('__path') || '').replace(/^\/+/, '');
     parsed.searchParams.delete('__path');
     const targetPath = rawPath

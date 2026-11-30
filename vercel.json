@@ -4,18 +4,18 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": {
+    "api/index.mjs": {
       "includeFiles": "firebase-applet-config.json"
     }
   },
   "rewrites": [
     {
       "source": "/api",
-      "destination": "/api/index"
+      "destination": "/api/index.mjs"
     },
     {
       "source": "/api/:path*",
-      "destination": "/api/index?__path=:path*"
+      "destination": "/api/index.mjs?__path=:path*"
     },
     {
       "source": "/((?!api(?:/|$)).*)",

@@ -17,6 +17,8 @@ test('normalizes Netlify function paths into /api/* routes', () => {
 
 test('normalizes Vercel rewrite paths into /api/* routes', () => {
   assert.equal(normalizeVercelApiUrl('/api/index?__path=health'), '/api/health');
+  assert.equal(normalizeVercelApiUrl('/api/index.mjs?__path=health'), '/api/health');
+  assert.equal(normalizeVercelApiUrl('/api/index.mjs?__path=bootstrap'), '/api/bootstrap');
   assert.equal(
     normalizeVercelApiUrl('/api/index?__path=orders/track&orderNumber=SE-104201'),
     '/api/orders/track?orderNumber=SE-104201'

@@ -53,12 +53,12 @@ export function useWebSocket(onEvent: (msg: WsMessage) => void) {
       };
     };
 
-    // Check backend capability first so serverless environments (Netlify) skip failing WS attempts
+    // Check backend capability first so serverless environments (Vercel/Netlify) skip failing WS attempts
     fetch('/api/health')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { mode?: string } | null) => {
         if (closedByCleanup) return;
-        if (data?.mode === 'serverless') {
+        if (data?.mode !== 'realtime-ws') {
           setConnected(false);
           setRealtimeMode('polling');
           return;
@@ -67,7 +67,8 @@ export function useWebSocket(onEvent: (msg: WsMessage) => void) {
       })
       .catch(() => {
         if (!closedByCleanup) {
-          connect();
+          setConnected(false);
+          setRealtimeMode('polling');
         }
       });
 
