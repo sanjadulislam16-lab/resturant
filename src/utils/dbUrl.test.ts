@@ -45,4 +45,13 @@ test('strips sslmode query param for remote pooler connections so rejectUnauthor
     resolved.connectionString,
     'postgresql://postgres.abcd1234:pass@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres'
   );
+
+  const sessionPooler = resolveDbTarget({
+    DATABASE_URL:
+      'postgresql://postgres.abcd1234:pass@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres',
+  });
+  assert.equal(
+    sessionPooler.connectionString,
+    'postgresql://postgres.abcd1234:pass@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres'
+  );
 });

@@ -17,12 +17,14 @@ function buildPoolConfig(): PoolConfig {
   }
 
   if (target.mode === 'connection_string' && target.connectionString) {
+    const isServerless = Boolean(process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME);
     return {
       connectionString: target.connectionString,
       ssl: target.isLocal ? false : { rejectUnauthorized: false },
-      max: 6,
-      idleTimeoutMillis: 30000,
+      max: isServerless ? 1 : 2,
+      idleTimeoutMillis: 5000,
       connectionTimeoutMillis: 15000,
+      allowExitOnIdle: true,
     };
   }
 

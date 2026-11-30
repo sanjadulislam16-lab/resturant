@@ -575,8 +575,11 @@ function resolveDbTarget(env) {
           const parsed = new URL(connectionString);
           if (parsed.searchParams.has("sslmode")) {
             parsed.searchParams.delete("sslmode");
-            connectionString = parsed.toString();
           }
+          if (parsed.hostname.endsWith(".pooler.supabase.com") && parsed.port === "5432") {
+            parsed.port = "6543";
+          }
+          connectionString = parsed.toString();
         } catch {
         }
       }
@@ -611,12 +614,14 @@ function buildPoolConfig() {
     console.error(target.error);
   }
   if (target.mode === "connection_string" && target.connectionString) {
+    const isServerless = Boolean(process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME);
     return {
       connectionString: target.connectionString,
       ssl: target.isLocal ? false : { rejectUnauthorized: false },
-      max: 6,
-      idleTimeoutMillis: 3e4,
-      connectionTimeoutMillis: 15e3
+      max: isServerless ? 1 : 2,
+      idleTimeoutMillis: 5e3,
+      connectionTimeoutMillis: 15e3,
+      allowExitOnIdle: true
     };
   }
   return {

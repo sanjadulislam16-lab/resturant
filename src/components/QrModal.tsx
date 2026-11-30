@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import QRCode from 'qrcode';
-import { Download, Printer, ExternalLink, X } from 'lucide-react';
+import { AlertTriangle, Download, ExternalLink, Globe, Printer, RotateCcw, X } from 'lucide-react';
 import type { RestaurantTable } from '../types';
 import { useApp } from '../context/AppContext';
+import {
+  buildTableQrUrl,
+  isVercelProtectedPreviewOrigin,
+  normalizeQrBaseUrl,
+} from '../utils/qrUrl';
+
+const QR_PUBLIC_ORIGIN_KEY = 'sun_qr_public_origin';
 
 export function QrModal({
   table,
@@ -16,11 +23,35 @@ export function QrModal({
 }) {
   const { restaurant } = useApp();
   const [dataUrl, setDataUrl] = useState<string>('');
+  const [publicOrigin, setPublicOrigin] = useState<string>(() => {
+    try {
+      return localStorage.getItem(QR_PUBLIC_ORIGIN_KEY) || window.location.origin;
+    } catch {
+      return window.location.origin;
+    }
+  });
 
-  const targetUrl = table ? `${window.location.origin}/?table=${table.tableNumber}` : '';
+  const normalizedOrigin = normalizeQrBaseUrl(publicOrigin, window.location.origin);
+  const isPreviewProtected = isVercelProtectedPreviewOrigin(normalizedOrigin);
+  const targetUrl = table
+    ? buildTableQrUrl(publicOrigin, table.tableNumber, window.location.origin)
+    : '';
 
   useEffect(() => {
-    if (!table) return;
+    try {
+      const trimmed = publicOrigin.trim();
+      if (trimmed && trimmed !== window.location.origin) {
+        localStorage.setItem(QR_PUBLIC_ORIGIN_KEY, trimmed);
+      } else {
+        localStorage.removeItem(QR_PUBLIC_ORIGIN_KEY);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [publicOrigin]);
+
+  useEffect(() => {
+    if (!table || !targetUrl) return;
     QRCode.toDataURL(targetUrl, {
       width: 320,
       margin: 2,
@@ -48,7 +79,7 @@ export function QrModal({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D1B16]/75 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D1B16]/75 backdrop-blur-xs p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-modal-title"
@@ -57,7 +88,7 @@ export function QrModal({
         initial={{ opacity: 0, scale: 0.94, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-        className="bg-[#13251E] text-[#EEF2EF] border border-[#223C31] rounded-2xl max-w-md w-full p-6 shadow-2xl"
+        className="bg-[#13251E] text-[#EEF2EF] border border-[#223C31] rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto"
       >
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -99,7 +130,50 @@ export function QrModal({
           <p className="text-[11px] font-mono text-[#7E8E85] break-all">{targetUrl}</p>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5 mt-5">
+        <div className="mt-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="qr-public-origin-input"
+              className="text-[11px] font-medium text-[#9AB0A6] inline-flex items-center gap-1.5"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#D4A34F]" />
+              Public Domain for QR Scan
+            </label>
+            {publicOrigin.trim() !== window.location.origin && (
+              <button
+                type="button"
+                onClick={() => setPublicOrigin(window.location.origin)}
+                className="text-[11px] text-[#D4A34F] hover:underline inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3" /> Use current URL
+              </button>
+            )}
+          </div>
+          <input
+            id="qr-public-origin-input"
+            type="url"
+            value={publicOrigin}
+            onChange={(e) => setPublicOrigin(e.target.value)}
+            placeholder="https://thesun-resturant.vercel.app"
+            className="w-full rounded-xl bg-[#0D1B16] border border-[#223C31] px-3 py-2 text-xs font-mono text-[#EEF2EF] placeholder:text-[#5F776C] focus:outline-none focus:border-[#D4A34F]"
+          />
+          {isPreviewProtected && (
+            <div
+              role="alert"
+              className="rounded-xl bg-[#D4A34F]/15 border border-[#D4A34F]/40 px-3 py-2 text-[11px] text-[#F5D692] flex items-start gap-2 leading-relaxed"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 text-[#D4A34F] mt-0.5" />
+              <span>
+                This looks like a private Vercel Preview URL, which redirects guests to Vercel Login.
+                Switch to your public production domain (e.g.{' '}
+                <span className="font-mono font-semibold">https://thesun-resturant.vercel.app</span>)
+                or disable Deployment Protection in Vercel Settings.
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 mt-4">
           <button
             type="button"
             onClick={handleDownload}

@@ -89,8 +89,11 @@ export function resolveDbTarget(env: Record<string, string | undefined>): Resolv
           const parsed = new URL(connectionString);
           if (parsed.searchParams.has('sslmode')) {
             parsed.searchParams.delete('sslmode');
-            connectionString = parsed.toString();
           }
+          if (parsed.hostname.endsWith('.pooler.supabase.com') && parsed.port === '5432') {
+            parsed.port = '6543';
+          }
+          connectionString = parsed.toString();
         } catch {
           // Keep normalized URL if URL parsing fails
         }
