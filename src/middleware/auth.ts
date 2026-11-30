@@ -146,7 +146,8 @@ async function resolveTokenToUser(token: string): Promise<AuthUserContext | null
 
   // 2. Verify Firebase ID Token
   try {
-    const decodedFirebase = await getAdminAuth().verifyIdToken(token);
+    const adminAuth = await getAdminAuth();
+    const decodedFirebase = await adminAuth.verifyIdToken(token);
     const email = decodedFirebase.email || `${decodedFirebase.uid}@firebase.local`;
     const user = await getOrCreateFirebaseUser(decodedFirebase.uid, email, decodedFirebase.name);
     if (!user.isActive) return null;

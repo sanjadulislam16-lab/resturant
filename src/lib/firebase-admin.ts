@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth, type Auth } from 'firebase-admin/auth';
+import type { Auth } from 'firebase-admin/auth';
 
 function resolveFirebaseProjectId(): string {
   if (process.env.FIREBASE_PROJECT_ID?.trim()) {
@@ -34,7 +33,9 @@ function resolveFirebaseProjectId(): string {
   return 'resolute-duality-qmbw7';
 }
 
-export function getAdminAuth(): Auth {
+export async function getAdminAuth(): Promise<Auth> {
+  const { initializeApp, getApps } = await import('firebase-admin/app');
+  const { getAuth } = await import('firebase-admin/auth');
   if (!getApps().length) {
     initializeApp({
       projectId: resolveFirebaseProjectId(),

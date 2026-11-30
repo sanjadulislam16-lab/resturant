@@ -2339,8 +2339,6 @@ import { eq as eq2 } from "drizzle-orm";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { initializeApp, getApps } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 function resolveFirebaseProjectId() {
   if (process.env.FIREBASE_PROJECT_ID?.trim()) {
     return process.env.FIREBASE_PROJECT_ID.trim();
@@ -2365,7 +2363,9 @@ function resolveFirebaseProjectId() {
   }
   return "resolute-duality-qmbw7";
 }
-function getAdminAuth() {
+async function getAdminAuth() {
+  const { initializeApp, getApps } = await import("firebase-admin/app");
+  const { getAuth } = await import("firebase-admin/auth");
   if (!getApps().length) {
     initializeApp({
       projectId: resolveFirebaseProjectId()
@@ -2456,7 +2456,8 @@ async function resolveTokenToUser(token) {
   } catch {
   }
   try {
-    const decodedFirebase = await getAdminAuth().verifyIdToken(token);
+    const adminAuth = await getAdminAuth();
+    const decodedFirebase = await adminAuth.verifyIdToken(token);
     const email = decodedFirebase.email || `${decodedFirebase.uid}@firebase.local`;
     const user = await getOrCreateFirebaseUser(decodedFirebase.uid, email, decodedFirebase.name);
     if (!user.isActive) return null;
