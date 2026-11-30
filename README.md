@@ -37,13 +37,13 @@ A complete, production-ready Restaurant Management & Online Food Ordering System
 
 ## Environment Variables
 
-See `.env.example` for Supabase `DATABASE_URL`, `SESSION_SECRET`, and the first production administrator credentials. For the full Supabase + Netlify deployment walkthrough, see [`README-DEPLOY-BN.md`](README-DEPLOY-BN.md).
+See `.env.example` for `GEMINI_API_KEY` and `APP_URL`, plus Cloud SQL runtime variables (`SQL_HOST`, `SQL_DB_NAME`, `SQL_USER`, `SQL_PASSWORD`, `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD`) injected by the AI Studio Cloud SQL integration.
 
 ## Local Development & Verification
 
 ```bash
 # Run unit tests
-npm test
+npx --yes tsx --test src/utils/orderMath.test.ts
 
 # Typecheck & build
 npm run lint
@@ -51,17 +51,9 @@ npm run build
 
 # Start full-stack Express + WebSocket + Vite server on port 3000
 npm run dev
-
-# Generate a migration after changing the Drizzle schema
-npm run db:generate
-
-# Seed a fresh, migrated database once
-npm run db:seed
 ```
 
 ## Demo Staff Credentials
-
-These shared demo accounts are for local development only. In production the demo staff/customer accounts are seeded as inactive, and the administrator is created from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`.
 
 - **Super Admin**: `admin@saffronember.com` / `SaffronDemo2026!`
 - **Kitchen Chef**: `kitchen@saffronember.com` / `SaffronDemo2026!`

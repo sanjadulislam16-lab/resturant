@@ -39,6 +39,9 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
+    app.use('/api', (_req, res) => {
+      res.status(404).json({ error: 'API route not found' });
+    });
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
@@ -47,7 +50,7 @@ async function startServer() {
 
   const port = Number(process.env.PORT || 3000);
   server.listen(port, '0.0.0.0', () => {
-    console.log(`Saffron & Ember Restaurant OS listening on http://0.0.0.0:${port}`);
+    console.log(`The Sun Developer Restaurant OS listening on http://0.0.0.0:${port}`);
   });
 }
 
