@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { eq } from 'drizzle-orm';
-import { adminAuth } from '../lib/firebase-admin.ts';
+import { getAdminAuth } from '../lib/firebase-admin.ts';
 import { db } from '../db/index.ts';
 import { users, customers, loyaltyPoints } from '../db/schema.ts';
 
@@ -146,7 +146,7 @@ async function resolveTokenToUser(token: string): Promise<AuthUserContext | null
 
   // 2. Verify Firebase ID Token
   try {
-    const decodedFirebase = await adminAuth.verifyIdToken(token);
+    const decodedFirebase = await getAdminAuth().verifyIdToken(token);
     const email = decodedFirebase.email || `${decodedFirebase.uid}@firebase.local`;
     const user = await getOrCreateFirebaseUser(decodedFirebase.uid, email, decodedFirebase.name);
     if (!user.isActive) return null;

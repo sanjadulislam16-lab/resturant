@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { getAuth, type Auth } from 'firebase-admin/auth';
 
-function resolveFirebaseProjectId(): string | undefined {
+function resolveFirebaseProjectId(): string {
   if (process.env.FIREBASE_PROJECT_ID?.trim()) {
     return process.env.FIREBASE_PROJECT_ID.trim();
   }
@@ -31,16 +31,14 @@ function resolveFirebaseProjectId(): string | undefined {
     }
   }
 
-  return undefined;
+  return 'resolute-duality-qmbw7';
 }
 
-try {
+export function getAdminAuth(): Auth {
   if (!getApps().length) {
-    const projectId = resolveFirebaseProjectId();
-    initializeApp(projectId ? { projectId } : undefined);
+    initializeApp({
+      projectId: resolveFirebaseProjectId(),
+    });
   }
-} catch (err) {
-  console.error('Firebase Admin initialization warning:', err);
+  return getAuth();
 }
-
-export const adminAuth = getAuth();
