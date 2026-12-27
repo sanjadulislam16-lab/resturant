@@ -169,8 +169,8 @@ async function runSeed(): Promise<void> {
       phone: '+1 (212) 555-0194',
       email: 'concierge@saffronember.com',
       openingHours: 'Daily 08:00 AM – 11:30 PM',
-      currency: 'USD',
-      currencySymbol: '$',
+      currency: 'BDT',
+      currencySymbol: '৳',
     })
     .returning();
 
@@ -190,7 +190,7 @@ async function runSeed(): Promise<void> {
     minRedeemPoints: 100,
     maxRedeemPercent: 50,
     paymentMethods: ['card', 'cash', 'bkash', 'nagad', 'rocket', 'bank_transfer'],
-    announcementText: 'Complimentary Saffron Mango Lassi on dine-in orders over $40 · Use code EMBER15 for 15% off online pickup.',
+    announcementText: 'Complimentary Saffron Mango Lassi on dine-in orders over ৳40 · Use code EMBER15 for 15% off online pickup.',
     autoAcceptOrders: false,
   });
 
@@ -745,7 +745,7 @@ async function runSeed(): Promise<void> {
     {
       code: 'EMBER15',
       title: '15% Off Hearth Pickup & Online Orders',
-      description: 'Valid on orders over $25 across all fire-kitchen specialties.',
+      description: 'Valid on orders over ৳25 across all fire-kitchen specialties.',
       discountType: 'percent',
       discountValue: '15.00',
       minOrderAmount: '25.00',
@@ -753,8 +753,8 @@ async function runSeed(): Promise<void> {
     },
     {
       code: 'WELCOME10',
-      title: '$10 Off First Saffron Feast',
-      description: 'Enjoy $10 off orders over $40 for new digital dining guests.',
+      title: '৳10 Off First Saffron Feast',
+      description: 'Enjoy ৳10 off orders over ৳40 for new digital dining guests.',
       discountType: 'fixed',
       discountValue: '10.00',
       minOrderAmount: '40.00',
@@ -763,7 +763,7 @@ async function runSeed(): Promise<void> {
     {
       code: 'FEAST20',
       title: '20% Weekend Biryani & Pizza Special',
-      description: 'Applicable on orders above $55.',
+      description: 'Applicable on orders above ৳55.',
       discountType: 'percent',
       discountValue: '20.00',
       minOrderAmount: '55.00',
@@ -773,8 +773,8 @@ async function runSeed(): Promise<void> {
 
   await db.insert(rewards).values([
     {
-      title: '$5 Saffron Table Credit',
-      description: 'Instant $5 credit on your next dine-in, takeaway, or delivery order.',
+      title: '৳5 Saffron Table Credit',
+      description: 'Instant ৳5 credit on your next dine-in, takeaway, or delivery order.',
       pointsCost: 500,
       discountType: 'fixed',
       discountValue: '5.00',
@@ -783,8 +783,8 @@ async function runSeed(): Promise<void> {
       isActive: true,
     },
     {
-      title: '$15 Signature Tasting Credit',
-      description: 'Redeem 1,400 points for $15 off any chef tasting or family meal.',
+      title: '৳15 Signature Tasting Credit',
+      description: 'Redeem 1,400 points for ৳15 off any chef tasting or family meal.',
       pointsCost: 1400,
       discountType: 'fixed',
       discountValue: '15.00',

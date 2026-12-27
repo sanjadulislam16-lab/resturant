@@ -17,7 +17,7 @@ export const LOYALTY_MILESTONE_TIERS: LoyaltyMilestoneTier[] = [
     minPoints: 0,
     discountPercent: 0,
     minOrderAmount: 0,
-    perksSummary: 'Earn 10 pts per $1 on every signed-in order',
+    perksSummary: 'Earn 10 pts per ৳1 on every signed-in order',
   },
   {
     id: 'silver',
@@ -25,7 +25,7 @@ export const LOYALTY_MILESTONE_TIERS: LoyaltyMilestoneTier[] = [
     minPoints: 750,
     discountPercent: 5,
     minOrderAmount: 15,
-    perksSummary: '5% automatic milestone discount on orders $15+',
+    perksSummary: '5% automatic milestone discount on orders ৳15+',
   },
   {
     id: 'gold',
@@ -33,7 +33,7 @@ export const LOYALTY_MILESTONE_TIERS: LoyaltyMilestoneTier[] = [
     minPoints: 2000,
     discountPercent: 10,
     minOrderAmount: 20,
-    perksSummary: '10% automatic milestone discount on orders $20+',
+    perksSummary: '10% automatic milestone discount on orders ৳20+',
   },
   {
     id: 'platinum',
@@ -41,7 +41,7 @@ export const LOYALTY_MILESTONE_TIERS: LoyaltyMilestoneTier[] = [
     minPoints: 5000,
     discountPercent: 15,
     minOrderAmount: 25,
-    perksSummary: '15% automatic milestone discount on orders $25+',
+    perksSummary: '15% automatic milestone discount on orders ৳25+',
   },
 ];
 

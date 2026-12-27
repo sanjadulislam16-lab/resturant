@@ -2,11 +2,12 @@ import { jsPDF } from 'jspdf';
 import type { AnalyticsSummary, OrderData, RestaurantInfo } from '../types';
 import type { AnalyticsPeriodReport } from './analyticsReport';
 import { formatItemSelectionsSummary } from './orderMath';
+import { DEFAULT_CURRENCY_SYMBOL, getPdfCurrencyPrefix } from './currency';
 
 export function downloadOrderInvoicePdf(order: OrderData, restaurant?: RestaurantInfo | null) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const brand = restaurant?.name || 'The Sun Developer';
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = getPdfCurrencyPrefix(restaurant?.currencySymbol, restaurant?.currency);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
@@ -136,9 +137,10 @@ export function downloadAnalyticsPdf(
   summary: AnalyticsSummary,
   restaurantName = 'The Sun Developer',
   periodReport?: AnalyticsPeriodReport,
-  currencySymbol = '$'
+  currencySymbol = DEFAULT_CURRENCY_SYMBOL
 ) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const pdfCurrency = getPdfCurrencyPrefix(currencySymbol);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.text(`${restaurantName} — Sales, Crowd & Billing Report`, 48, 56);
@@ -155,12 +157,12 @@ export function downloadAnalyticsPdf(
 
   if (periodReport) {
     const kpis: Array<[string, string]> = [
-      ['Selected Range Revenue', `${currencySymbol}${periodReport.totalSales.toFixed(2)} (Paid: ${currencySymbol}${periodReport.paidSales.toFixed(2)})`],
+      ['Selected Range Revenue', `${pdfCurrency}${periodReport.totalSales.toFixed(2)} (Paid: ${pdfCurrency}${periodReport.paidSales.toFixed(2)})`],
       ['Total Bills / Orders', `${periodReport.totalOrders} orders (${periodReport.totalItemsSold} dishes sold)`],
       ['Customer Crowd / Guests', `${periodReport.estimatedCrowdCount} guests (${periodReport.uniqueCustomersCount} unique customers)`],
-      ['Average Bill & Party', `${currencySymbol}${periodReport.avgBillValue.toFixed(2)} avg bill · ${periodReport.avgPartySize} guests/order`],
+      ['Average Bill & Party', `${pdfCurrency}${periodReport.avgBillValue.toFixed(2)} avg bill · ${periodReport.avgPartySize} guests/order`],
       ['Peak Crowd Hour', periodReport.peakHour ? `${periodReport.peakHour.label} (${periodReport.peakHour.guests} guests)` : 'N/A'],
-      ['Financial Ledger', `Sub ${currencySymbol}${periodReport.subtotalTotal.toFixed(2)} · Tax ${currencySymbol}${periodReport.taxTotal.toFixed(2)} · Service/Deliv ${currencySymbol}${(periodReport.serviceChargeTotal + periodReport.deliveryFeeTotal).toFixed(2)} · Tips ${currencySymbol}${periodReport.tipTotal.toFixed(2)}`],
+      ['Financial Ledger', `Sub ${pdfCurrency}${periodReport.subtotalTotal.toFixed(2)} · Tax ${pdfCurrency}${periodReport.taxTotal.toFixed(2)} · Service/Deliv ${pdfCurrency}${(periodReport.serviceChargeTotal + periodReport.deliveryFeeTotal).toFixed(2)} · Tips ${pdfCurrency}${periodReport.tipTotal.toFixed(2)}`],
     ];
 
     doc.setFont('helvetica', 'bold');
@@ -188,14 +190,14 @@ export function downloadAnalyticsPdf(
       doc.text(`${o.orderNumber} · ${dateStr}`, 48, y);
       doc.text(`${o.customerName} (${crowd}g)`, 245, y);
       doc.text(`${o.paymentMethod.toUpperCase()} (${o.paymentStatus})`, 390, y);
-      doc.text(`${currencySymbol}${o.totalAmount.toFixed(2)}`, 495, y);
+      doc.text(`${pdfCurrency}${o.totalAmount.toFixed(2)}`, 490, y);
       y += 14;
     }
     doc.setFontSize(10);
   } else {
     const kpis = [
-      ['Total Revenue', `${currencySymbol}${summary.totalSales.toFixed(2)}`],
-      ["Today's Revenue", `${currencySymbol}${summary.todaySales.toFixed(2)}`],
+      ['Total Revenue', `${pdfCurrency}${summary.totalSales.toFixed(2)}`],
+      ["Today's Revenue", `${pdfCurrency}${summary.todaySales.toFixed(2)}`],
       ['Total Orders', String(summary.totalOrders)],
       ['Active / Completed Orders', `${summary.activeOrders} active / ${summary.completedOrders} completed`],
       ['Total Customers', String(summary.totalCustomers)],
@@ -226,7 +228,7 @@ export function downloadAnalyticsPdf(
   for (const item of dishList) {
     doc.text(`${item.name}`, 48, y);
     doc.text(`${item.quantity} sold`, 320, y);
-    doc.text(`${currencySymbol}${item.revenue.toFixed(2)}`, 440, y);
+    doc.text(`${pdfCurrency}${item.revenue.toFixed(2)}`, 440, y);
     y += 16;
   }
 

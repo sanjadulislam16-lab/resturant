@@ -54,7 +54,7 @@ export function HomePage() {
     return () => clearInterval(timer);
   }, [paused, activeSlides.length]);
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const featuredDishes = menuItems.filter((i) => i.isFeatured).slice(0, 6);
   const showcaseDishes = featuredDishes.length >= 3 ? featuredDishes : menuItems.slice(0, 6);
   const safeSlideIdx = activeSlides.length > 0 ? slideIdx % activeSlides.length : 0;

@@ -28,7 +28,7 @@ export function OrderReceiptModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [order, onClose]);
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const brand = restaurant?.name || 'The Sun Developer';
 
   const handlePrint = () => {

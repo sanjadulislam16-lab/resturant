@@ -9,7 +9,7 @@ import { QuantityStepper } from './QuantityStepper';
 
 export function DishModal() {
   const { selectedDish, setSelectedDish, addToCart, restaurant } = useApp();
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
 
   const [quantity, setQuantity] = useState(1);
   const [selectedCustoms, setSelectedCustoms] = useState<Record<string, { option: string; priceDelta: number }>>({});

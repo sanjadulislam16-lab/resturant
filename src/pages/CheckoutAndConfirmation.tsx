@@ -32,7 +32,7 @@ import { downloadOrderInvoicePdf } from '../utils/pdfExport';
 
 export function CartPage() {
   const { cart, updateCartQuantity, removeFromCart, navigate, restaurant } = useApp();
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const subtotal = cart.reduce((s, c) => s + c.unitPrice * c.quantity, 0);
 
   return (
@@ -154,9 +154,10 @@ export function CheckoutPage() {
     setLastConfirmedOrder,
     notify,
     autoApplyMilestoneDiscount,
+    playSound,
   } = useApp();
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const [orderType, setOrderType] = useState<OrderType>(activeTableLock ? 'dine_in' : preferredOrderType);
   const [tableNumber, setTableNumber] = useState(activeTableLock?.tableNumber || tables[0]?.tableNumber || 'T01');
   const [customerName, setCustomerName] = useState(user?.name || '');
@@ -336,6 +337,7 @@ export function CheckoutPage() {
 
       clearCart();
       setLastConfirmedOrder(res.order);
+      playSound('orderConfirmed');
       notify(`Order ${res.order.orderNumber} placed!`, 'success');
       navigate('confirmation', {
         trackToken: res.order.trackingToken,
@@ -908,7 +910,7 @@ const CONFETTI_RAYS = [
 
 export function OrderConfirmationPage() {
   const { lastConfirmedOrder, navigate, restaurant } = useApp();
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
 
   if (!lastConfirmedOrder) {
     return (

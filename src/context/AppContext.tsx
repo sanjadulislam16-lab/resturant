@@ -17,6 +17,12 @@ import {
   type KdsStageNotification,
   type WatchedOrderRef,
 } from '../utils/orderNotifications';
+import {
+  playSoundEffect,
+  readSoundEnabled,
+  writeSoundEnabled,
+  type SoundEffectId,
+} from '../utils/soundFx';
 import type {
   CartItem,
   FoodCategory,
@@ -127,6 +133,10 @@ interface AppContextValue {
   orderStageAlerts: KdsStageNotification[];
   unreadOrderAlertCount: number;
   unreadOpsReadyCount: number;
+  watchedOrders: WatchedOrderRef[];
+  trackingBarDismissed: boolean;
+  dismissTrackingBar: () => void;
+  selectTrackedOrder: (trackingToken: string, orderNumber: string) => void;
   watchOrders: (ordersToAdd: Array<Pick<OrderData, 'id' | 'orderNumber' | 'trackingToken'>>) => void;
   markOrderAlertsAsRead: (target?: { orderId?: number; orderNumber?: string }) => void;
   markLocalOrderMutation: (orderId: number, status: OrderStageKey) => void;
@@ -134,6 +144,9 @@ interface AppContextValue {
   notify: (title: string, tone?: 'info' | 'success' | 'error', options?: ToastOptions) => void;
   autoApplyMilestoneDiscount: boolean;
   setAutoApplyMilestoneDiscount: (enabled: boolean) => void;
+  soundEnabled: boolean;
+  toggleSound: () => void;
+  playSound: (id: SoundEffectId) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -214,6 +227,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return [];
     }
   });
+  const [trackingBarDismissed, setTrackingBarDismissed] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [lastWsEvent, setLastWsEvent] = useState<WsMessage | null>(null);
   const [liveWaiterAlerts, setLiveWaiterAlerts] = useState<WaiterRequestData[]>([]);
@@ -251,6 +265,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => readSoundEnabled());
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  const playSound = useCallback((id: SoundEffectId) => {
+    playSoundEffect(id, { enabled: soundEnabledRef.current });
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      soundEnabledRef.current = next;
+      writeSoundEnabled(next);
+      if (next) {
+        playSoundEffect('addToCart', { force: true });
+      }
+      return next;
+    });
+  }, []);
+
   const watchOrders = useCallback(
     (ordersToAdd: Array<Pick<OrderData, 'id' | 'orderNumber' | 'trackingToken'>>) => {
       if (!ordersToAdd.length) return;
@@ -272,10 +308,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLastConfirmedOrderState(order);
       if (order) {
         knownOrderStatusesRef.current.set(order.id, order.status);
+        setTrackingBarDismissed(false);
         watchOrders([order]);
       }
     },
     [watchOrders]
+  );
+
+  const dismissTrackingBar = useCallback(() => {
+    setTrackingBarDismissed(true);
+  }, []);
+
+  const selectTrackedOrder = useCallback(
+    (trackingToken: string, orderNumber: string) => {
+      setTrackingBarDismissed(false);
+      setTrackingQuery({ token: trackingToken, orderNumber });
+      fetch(`/api/orders/track?token=${encodeURIComponent(trackingToken)}`)
+        .then((res) => (res.ok ? parseJsonSafe<{ order?: OrderData }>(res) : null))
+        .then((data) => {
+          if (data?.order) {
+            knownOrderStatusesRef.current.set(data.order.id, data.order.status);
+            setLastConfirmedOrderState(data.order);
+          }
+        })
+        .catch(() => {});
+    },
+    []
   );
 
   const markOrderAlertsAsRead = useCallback((target?: { orderId?: number; orderNumber?: string }) => {
@@ -291,6 +349,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const notify = useCallback((title: string, tone: 'info' | 'success' | 'error' = 'info', options?: ToastOptions) => {
+    if (tone === 'error') {
+      playSoundEffect('error', { enabled: soundEnabledRef.current });
+    }
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => {
       const filtered = options?.groupKey
@@ -453,6 +514,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (msg.event === 'waiter:requested' && msg.payload) {
         const req = msg.payload as WaiterRequestData;
         setLiveWaiterAlerts((prev) => [req, ...prev.filter((r) => r.id !== req.id)]);
+        if (isOpsViewer(routeRef.current, userRef.current?.roleName)) {
+          playSoundEffect('waiterCall', { enabled: soundEnabledRef.current });
+        }
       }
       if (msg.event === 'waiter:updated' && msg.payload) {
         const req = msg.payload as WaiterRequestData;
@@ -506,6 +570,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               }
 
               setOrderStageAlerts((prev) => upsertUniqueAlert(prev, alert).alerts);
+              setTrackingBarDismissed(false);
 
               const mutationKey = `${ord.id}:${alert.newStatus}`;
               const mutatedAt = localMutationsRef.current.get(mutationKey);
@@ -513,6 +578,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               if (isSelfMutation) {
                 localMutationsRef.current.delete(mutationKey);
               } else {
+                playSoundEffect('orderAlert', { enabled: soundEnabledRef.current });
                 notify(alert.title, alert.tone, {
                   subtitle: alert.subtitle,
                   groupKey: `order-${ord.id}`,
@@ -546,6 +612,84 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const { connected: wsConnected } = useWebSocket(handleWsEvent);
+
+  // Auto-hydrate the most recent order from localStorage so customers see live step-by-step tracking immediately without searching
+  useEffect(() => {
+    if (lastConfirmedOrder || watchedOrders.length === 0) return;
+    const targetToken = trackingQuery.token || watchedOrders[0]?.trackingToken;
+    if (!targetToken) return;
+    let cancelled = false;
+    fetch(`/api/orders/track?token=${encodeURIComponent(targetToken)}`)
+      .then((res) => (res.ok ? parseJsonSafe<{ order?: OrderData }>(res) : null))
+      .then((data) => {
+        if (cancelled || !data?.order) return;
+        knownOrderStatusesRef.current.set(data.order.id, data.order.status);
+        setLastConfirmedOrderState(data.order);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [lastConfirmedOrder, watchedOrders, trackingQuery.token]);
+
+  // Global background polling fallback for serverless hosts (e.g. Vercel) so notifications & top step bar update on ANY page
+  useEffect(() => {
+    if (wsConnected || !lastConfirmedOrder) return;
+    if (
+      lastConfirmedOrder.status === 'completed' ||
+      lastConfirmedOrder.status === 'rejected' ||
+      lastConfirmedOrder.status === 'cancelled'
+    ) {
+      return;
+    }
+
+    const token = lastConfirmedOrder.trackingToken;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/orders/track?token=${encodeURIComponent(token)}`);
+        if (!res.ok) return;
+        const data = await parseJsonSafe<{ order?: OrderData }>(res);
+        const ord = data.order;
+        if (!ord) return;
+
+        const prevStatus = knownOrderStatusesRef.current.get(ord.id);
+        if (prevStatus && prevStatus !== ord.status) {
+          knownOrderStatusesRef.current.set(ord.id, ord.status);
+          setLastConfirmedOrderState(ord);
+          setTrackingBarDismissed(false);
+
+          const alert = buildKdsStageNotification(
+            { order: ord, previousStatus: prevStatus, newStatus: ord.status },
+            { forOps: isOpsViewer(routeRef.current, userRef.current?.roleName) }
+          );
+          if (!seenAlertIdsRef.current.has(alert.id)) {
+            seenAlertIdsRef.current.add(alert.id);
+            setOrderStageAlerts((prev) => upsertUniqueAlert(prev, alert).alerts);
+            playSoundEffect('orderAlert', { enabled: soundEnabledRef.current });
+            notify(alert.title, alert.tone, {
+              subtitle: alert.subtitle,
+              groupKey: `order-${ord.id}`,
+              actionLabel: 'Track',
+              onAction: () =>
+                navigate('track', {
+                  trackToken: ord.trackingToken,
+                  orderNumber: ord.orderNumber,
+                }),
+            });
+          }
+        } else {
+          knownOrderStatusesRef.current.set(ord.id, ord.status);
+          if (ord.paymentStatus !== lastConfirmedOrder.paymentStatus) {
+            setLastConfirmedOrderState(ord);
+          }
+        }
+      } catch {
+        // silent retry
+      }
+    }, 4000);
+
+    return () => clearInterval(timer);
+  }, [wsConnected, lastConfirmedOrder, notify, navigate]);
 
   const unreadOrderAlertCount = useMemo(
     () => orderStageAlerts.filter((a) => !a.read).length,
@@ -598,22 +742,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return [...prev, item];
       });
       setCartPulseKey((k) => k + 1);
+      playSound('addToCart');
       notify(`Added ${item.foodItem.name} to cart`, 'success');
     },
-    [notify]
+    [notify, playSound]
   );
 
-  const updateCartQuantity = useCallback((cartKey: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((c) => (c.cartKey === cartKey ? { ...c, quantity: c.quantity + delta } : c))
-        .filter((c) => c.quantity > 0)
-    );
-  }, []);
+  const updateCartQuantity = useCallback(
+    (cartKey: string, delta: number) => {
+      setCart((prev) =>
+        prev
+          .map((c) => (c.cartKey === cartKey ? { ...c, quantity: c.quantity + delta } : c))
+          .filter((c) => c.quantity > 0)
+      );
+      playSound(delta >= 0 ? 'cartIncrement' : 'cartRemove');
+    },
+    [playSound]
+  );
 
-  const removeFromCart = useCallback((cartKey: string) => {
-    setCart((prev) => prev.filter((c) => c.cartKey !== cartKey));
-  }, []);
+  const removeFromCart = useCallback(
+    (cartKey: string) => {
+      setCart((prev) => prev.filter((c) => c.cartKey !== cartKey));
+      playSound('cartRemove');
+    },
+    [playSound]
+  );
 
   const clearCart = useCallback(() => {
     setCart([]);
@@ -736,6 +889,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         orderStageAlerts,
         unreadOrderAlertCount,
         unreadOpsReadyCount,
+        watchedOrders,
+        trackingBarDismissed,
+        dismissTrackingBar,
+        selectTrackedOrder,
         watchOrders,
         markOrderAlertsAsRead,
         markLocalOrderMutation,
@@ -743,6 +900,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         notify,
         autoApplyMilestoneDiscount,
         setAutoApplyMilestoneDiscount,
+        soundEnabled,
+        toggleSound,
+        playSound,
       }}
     >
       {children}

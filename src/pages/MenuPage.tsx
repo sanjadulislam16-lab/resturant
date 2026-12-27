@@ -40,7 +40,7 @@ export function MenuPage() {
     setMenuFocusDishId(null);
   }, [menuFocusDishId, menuItems, setMenuFocusDishId]);
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const offerCount = useMemo(
     () => menuItems.filter((item) => item.discountPercent > 0 || Boolean(item.offerLabel?.trim())).length,
     [menuItems]

@@ -65,8 +65,8 @@ export const restaurants = pgTable('restaurants', {
   phone: text('phone').notNull(),
   email: text('email').notNull(),
   openingHours: text('opening_hours').notNull(),
-  currency: text('currency').default('USD').notNull(),
-  currencySymbol: text('currency_symbol').default('$').notNull(),
+  currency: text('currency').default('BDT').notNull(),
+  currencySymbol: text('currency_symbol').default('৳').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

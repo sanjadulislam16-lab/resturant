@@ -37,18 +37,22 @@ export function OrderTrackingPage() {
     notify,
     watchOrders,
     markOrderAlertsAsRead,
+    playSound,
+    lastConfirmedOrder,
+    watchedOrders,
   } = useApp();
 
-  const symbol = restaurant?.currencySymbol || '$';
-  const [order, setOrder] = useState<OrderData | null>(null);
+  const symbol = restaurant?.currencySymbol || '৳';
+  const [order, setOrder] = useState<OrderData | null>(lastConfirmedOrder);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [liveMilestoneAlert, setLiveMilestoneAlert] = useState<string | null>(null);
+  const [showManualLookup, setShowManualLookup] = useState(false);
 
   const [lookupOrderNum, setLookupOrderNum] = useState(
-    trackingQuery.token ? trackingQuery.orderNumber || '' : trackingQuery.orderNumber || 'SE-104201'
+    trackingQuery.orderNumber || lastConfirmedOrder?.orderNumber || ''
   );
-  const [lookupPhone, setLookupPhone] = useState(trackingQuery.token ? '' : '0188');
+  const [lookupPhone, setLookupPhone] = useState('');
 
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
@@ -90,10 +94,12 @@ export function OrderTrackingPage() {
   }, [watchOrders, markOrderAlertsAsRead]);
 
   useEffect(() => {
-    if (trackingQuery.token) {
-      fetchTrackedOrder({ token: trackingQuery.token });
-    }
-  }, [trackingQuery.token, fetchTrackedOrder]);
+    const autoToken =
+      trackingQuery.token || lastConfirmedOrder?.trackingToken || watchedOrders[0]?.trackingToken;
+    if (!autoToken) return;
+    if (order?.trackingToken === autoToken) return;
+    fetchTrackedOrder({ token: autoToken });
+  }, [trackingQuery.token, lastConfirmedOrder?.trackingToken, watchedOrders, order?.trackingToken, fetchTrackedOrder]);
 
   // Real-Time WebSocket Sync with live milestone notification banner & animation
   useEffect(() => {
@@ -114,9 +120,10 @@ export function OrderTrackingPage() {
       if (stageMoved) {
         const label = getStageLabel(updated.status, updated.orderType);
         setLiveMilestoneAlert(`Live Update: ${label}`);
+        playSound('orderAlert');
       }
     }
-  }, [lastWsEvent, order, markOrderAlertsAsRead]);
+  }, [lastWsEvent, order, markOrderAlertsAsRead, playSound]);
 
   // Background polling fallback for serverless environments without WebSocket (e.g. Netlify Functions)
   useEffect(() => {
@@ -140,6 +147,7 @@ export function OrderTrackingPage() {
           if (updated.status !== order.status) {
             const label = getStageLabel(updated.status, updated.orderType);
             setLiveMilestoneAlert(`Live Update: ${label}`);
+            playSound('orderAlert');
             notify(`Live update: ${label}`, 'info');
           }
         }
@@ -149,7 +157,7 @@ export function OrderTrackingPage() {
     }, 3500);
 
     return () => clearInterval(timer);
-  }, [wsConnected, order, notify]);
+  }, [wsConnected, order, notify, playSound]);
 
   useEffect(() => {
     if (!liveMilestoneAlert) return;
@@ -223,20 +231,71 @@ export function OrderTrackingPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 space-y-6">
-      {/* Lookup Bar — Liquid Glass */}
-      <div className="liquid-glass rounded-3xl p-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      {/* Top Tracking Header — auto-shows active order, no search required */}
+      <div className="liquid-glass rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#9E2A2B] mb-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#9E2A2B] mb-0.5">
               Live Order Tracking
             </p>
-            <h1 className="text-2xl font-bold text-[#143326] font-display">Track Your Order in Real Time</h1>
+            <h1 className="text-2xl font-bold text-[#143326] font-display">
+              {order ? `Tracking ${order.orderNumber}` : 'Track Your Order in Real Time'}
+            </h1>
             <p className="text-xs text-[#5A6860] mt-0.5">
-              Enter your Order ID and last 4 phone digits (demo: SE-104201 / 0188 or SE-104202 / 0188).
+              {order
+                ? 'Updates automatically step-by-step with sound & top notifications — no search needed.'
+                : 'Place an order or select a recent order to watch every kitchen step live.'}
             </p>
           </div>
 
-          <form onSubmit={handleLookupSubmit} className="flex flex-wrap items-end gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {order && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#10221B] text-[#F6DFB2] text-xs font-mono font-bold tabular-nums">
+                Step {completedStagesCount}/{ORDER_STAGES.length}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowManualLookup((v) => !v)}
+              aria-expanded={showManualLookup || !order}
+              className="px-3.5 py-2 rounded-xl border border-[#D8DACE] bg-white/70 hover:bg-white text-[#143326] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>{showManualLookup ? 'Hide Search' : 'Track Another Order'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* One-click saved order switcher */}
+        {watchedOrders.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E6E9E0]">
+            <span className="text-[11px] font-semibold text-[#5A6860]">Your Recent Orders:</span>
+            {watchedOrders.map((ref) => {
+              const active = order?.orderNumber === ref.orderNumber;
+              return (
+                <button
+                  key={ref.orderNumber}
+                  type="button"
+                  onClick={() => {
+                    setTrackingQuery({ token: ref.trackingToken, orderNumber: ref.orderNumber });
+                    fetchTrackedOrder({ token: ref.trackingToken });
+                  }}
+                  className={`px-3 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors ${
+                    active
+                      ? 'bg-[#143326] border-[#143326] text-[#F6DFB2]'
+                      : 'bg-white/75 border-[#D8DACE] text-[#3B4E44] hover:border-[#143326]'
+                  }`}
+                >
+                  {ref.orderNumber}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Manual lookup form only when requested or no saved orders exist */}
+        {(showManualLookup || !order) && (
+          <form onSubmit={handleLookupSubmit} className="flex flex-wrap items-end gap-2.5 pt-2 border-t border-[#E6E9E0]">
             <div>
               <label htmlFor="track-order-id" className="block text-[11px] font-semibold text-[#3B4E44] mb-1">
                 Order ID
@@ -248,7 +307,7 @@ export function OrderTrackingPage() {
                 value={lookupOrderNum}
                 onChange={(e) => setLookupOrderNum(e.target.value)}
                 placeholder="SE-104201"
-                className="w-36 rounded-xl border border-[#E0E3D9] px-3 py-2 text-xs font-mono uppercase"
+                className="w-36 rounded-xl border border-[#E0E3D9] bg-white px-3 py-2 text-xs font-mono uppercase"
               />
             </div>
             <div>
@@ -262,7 +321,7 @@ export function OrderTrackingPage() {
                 value={lookupPhone}
                 onChange={(e) => setLookupPhone(e.target.value)}
                 placeholder="0188"
-                className="w-28 rounded-xl border border-[#E0E3D9] px-3 py-2 text-xs font-mono"
+                className="w-28 rounded-xl border border-[#E0E3D9] bg-white px-3 py-2 text-xs font-mono"
               />
             </div>
             <motion.button
@@ -275,8 +334,8 @@ export function OrderTrackingPage() {
               <span>{loading ? 'Checking...' : 'Track'}</span>
             </motion.button>
           </form>
-        </div>
-        {error && <p className="text-xs font-medium text-[#9E2A2B] mt-3">{error}</p>}
+        )}
+        {error && <p className="text-xs font-medium text-[#9E2A2B] mt-1">{error}</p>}
       </div>
 
       {/* Animated Live Milestone Notification */}

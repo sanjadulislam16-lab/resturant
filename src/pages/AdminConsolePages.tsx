@@ -122,7 +122,7 @@ export function AdminDashboardPage() {
   const [loyaltyMaxRedeemPct, setLoyaltyMaxRedeemPct] = useState(String(settings?.maxRedeemPercent ?? 50));
   const [savingLoyalty, setSavingLoyalty] = useState(false);
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
 
   useEffect(() => {
     if (!settings) return;
@@ -404,7 +404,7 @@ export function AdminDashboardPage() {
     const minPts = Math.round(Number(loyaltyMinRedeem));
     const maxPct = Math.round(Number(loyaltyMaxRedeemPct));
     if (!Number.isFinite(ptsRate) || ptsRate < 0) {
-      notify('Enter a valid non-negative points per dollar rate', 'error');
+      notify(`Enter a valid non-negative points per ${symbol}1 rate`, 'error');
       return;
     }
     setSavingLoyalty(true);
@@ -1200,7 +1200,7 @@ export function AdminDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                   <div>
                     <label htmlFor="dash-pt-value-cents" className="block text-xs text-[#9CB3A6] mb-1">
-                      Value per Point (cents)
+                      Value per Point (poisha)
                     </label>
                     <input
                       id="dash-pt-value-cents"
@@ -1678,7 +1678,8 @@ export function RestaurantSettingsPage() {
   const [phone, setPhone] = useState(restaurant?.phone || '');
   const [email, setEmail] = useState(restaurant?.email || '');
   const [openingHours, setOpeningHours] = useState(restaurant?.openingHours || '');
-  const [currencySymbol, setCurrencySymbol] = useState(restaurant?.currencySymbol || '$');
+  const [currency, setCurrency] = useState(restaurant?.currency || 'BDT');
+  const [currencySymbol, setCurrencySymbol] = useState(restaurant?.currencySymbol || '৳');
 
   const [taxRate, setTaxRate] = useState(String(settings?.taxRatePercent ?? 8.5));
   const [serviceRate, setServiceRate] = useState(String(settings?.serviceChargePercent ?? 5));
@@ -1691,6 +1692,17 @@ export function RestaurantSettingsPage() {
   const [announcement, setAnnouncement] = useState(settings?.announcementText || '');
   const [autoAccept, setAutoAccept] = useState(settings?.autoAcceptOrders || false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!restaurant) return;
+    setName(restaurant.name || '');
+    setAddress(restaurant.address || '');
+    setPhone(restaurant.phone || '');
+    setEmail(restaurant.email || '');
+    setOpeningHours(restaurant.openingHours || '');
+    setCurrency(restaurant.currency || 'BDT');
+    setCurrencySymbol(restaurant.currencySymbol || '৳');
+  }, [restaurant]);
 
   useEffect(() => {
     if (!settings) return;
@@ -1718,6 +1730,7 @@ export function RestaurantSettingsPage() {
           phone,
           email,
           openingHours,
+          currency,
           currencySymbol,
           taxRatePercent: Number(taxRate),
           serviceChargePercent: Number(serviceRate),
@@ -1846,7 +1859,7 @@ export function RestaurantSettingsPage() {
             />
           </div>
           <div>
-            <label htmlFor="set-pts" className="block text-xs text-[#9CB3A6] mb-1">Pts / $1</label>
+            <label htmlFor="set-pts" className="block text-xs text-[#9CB3A6] mb-1">Pts / {currencySymbol || '৳'}1</label>
             <input
               id="set-pts"
               type="number"
@@ -1857,13 +1870,24 @@ export function RestaurantSettingsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 pt-2">
+          <div>
+            <label htmlFor="set-curr-code" className="block text-xs text-[#9CB3A6] mb-1">Currency Code</label>
+            <input
+              id="set-curr-code"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+              placeholder="BDT"
+              className="w-full rounded-xl bg-[#0F2019] border border-[#223C31] px-3 py-2 text-sm font-mono text-[#F4F2EC]"
+            />
+          </div>
           <div>
             <label htmlFor="set-curr" className="block text-xs text-[#9CB3A6] mb-1">Currency Symbol</label>
             <input
               id="set-curr"
               value={currencySymbol}
               onChange={(e) => setCurrencySymbol(e.target.value)}
+              placeholder="৳"
               className="w-full rounded-xl bg-[#0F2019] border border-[#223C31] px-3 py-2 text-sm font-mono text-[#F4F2EC]"
             />
           </div>

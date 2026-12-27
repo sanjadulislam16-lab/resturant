@@ -19,7 +19,7 @@ export function CartDrawer() {
     preferredOrderType,
   } = useApp();
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   return (

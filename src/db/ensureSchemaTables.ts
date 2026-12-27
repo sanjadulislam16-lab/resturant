@@ -90,8 +90,8 @@ export async function ensurePostgresSchemaTables(): Promise<void> {
       "phone" text NOT NULL,
       "email" text NOT NULL,
       "opening_hours" text NOT NULL,
-      "currency" text DEFAULT 'USD' NOT NULL,
-      "currency_symbol" text DEFAULT '$' NOT NULL,
+      "currency" text DEFAULT 'BDT' NOT NULL,
+      "currency_symbol" text DEFAULT '৳' NOT NULL,
       "created_at" timestamp DEFAULT now() NOT NULL
     );
 

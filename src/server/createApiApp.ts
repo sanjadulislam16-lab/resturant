@@ -64,6 +64,7 @@ import { normalizeServerlessApiUrl } from '../utils/apiUrl.ts';
 import { sanitizeDishImageUrl } from '../utils/imageUpload.ts';
 import { sanitizeHeroSlides } from '../utils/heroSlides.ts';
 import { resolvePublicAppOrigin } from '../utils/qrUrl.ts';
+import { DEFAULT_CURRENCY_SYMBOL, resolveCurrencyCode, resolveCurrencySymbol } from '../utils/currency.ts';
 
 const OPS_ROLES = ['super_admin', 'owner', 'manager', 'kitchen', 'waiter', 'delivery'];
 const ADMIN_ROLES = ['super_admin', 'owner', 'manager'];
@@ -887,7 +888,7 @@ export function createApiApp(options?: ApiAppOptions) {
         targetRole: 'kitchen',
         orderId: createdOrder.id,
         title: `New Order · ${createdOrder.orderNumber}`,
-        message: `${orderType === 'dine_in' ? `Table ${verifiedTable?.tableNumber}` : orderType.toUpperCase()} — ${verifiedLineItems.length} items ($${totals.totalAmount.toFixed(2)})`,
+        message: `${orderType === 'dine_in' ? `Table ${verifiedTable?.tableNumber}` : orderType.toUpperCase()} — ${verifiedLineItems.length} items (${resolveCurrencySymbol(restaurant.currencySymbol)}${totals.totalAmount.toFixed(2)})`,
         channel: 'in_app',
       });
 
@@ -1109,8 +1110,14 @@ export function createApiApp(options?: ApiAppOptions) {
         });
 
         if (recalc.totalAmount < alreadyPaid - 0.01) {
+          const [rest] = await db
+            .select({ currencySymbol: restaurants.currencySymbol })
+            .from(restaurants)
+            .where(eq(restaurants.id, order.restaurantId))
+            .limit(1);
+          const sym = rest?.currencySymbol || DEFAULT_CURRENCY_SYMBOL;
           return res.status(400).json({
-            error: `Discount reduces total ($${recalc.totalAmount.toFixed(2)}) below already paid amount ($${alreadyPaid.toFixed(2)}).`,
+            error: `Discount reduces total (${sym}${recalc.totalAmount.toFixed(2)}) below already paid amount (${sym}${alreadyPaid.toFixed(2)}).`,
           });
         }
 
@@ -2135,6 +2142,7 @@ export function createApiApp(options?: ApiAppOptions) {
         phone,
         email,
         openingHours,
+        currency,
         currencySymbol,
         taxRatePercent,
         serviceChargePercent,
@@ -2150,8 +2158,8 @@ export function createApiApp(options?: ApiAppOptions) {
       } = req.body as Record<string, unknown>;
 
       const validationError =
-        validateBoundedNumber(pointsPerDollar, 0, 10000, 'Points per dollar must be between 0 and 10,000.') ??
-        validateBoundedNumber(pointValueInCents, 1, 1000, 'Point value in cents must be between 1 and 1,000.') ??
+        validateBoundedNumber(pointsPerDollar, 0, 10000, 'Points per ৳1 must be between 0 and 10,000.') ??
+        validateBoundedNumber(pointValueInCents, 1, 1000, 'Point value (poisha) must be between 1 and 1,000.') ??
         validateBoundedNumber(minRedeemPoints, 1, 100000, 'Minimum redeem points must be at least 1.') ??
         validateBoundedNumber(maxRedeemPercent, 0, 100, 'Max redeem percent must be between 0 and 100.');
       if (validationError) {
@@ -2175,8 +2183,11 @@ export function createApiApp(options?: ApiAppOptions) {
       if (typeof phone === 'string' && phone.trim()) restaurantUpdates.phone = phone.trim();
       if (typeof email === 'string' && email.trim()) restaurantUpdates.email = email.trim();
       if (typeof openingHours === 'string' && openingHours.trim()) restaurantUpdates.openingHours = openingHours.trim();
+      if (typeof currency === 'string' && currency.trim()) {
+        restaurantUpdates.currency = resolveCurrencyCode(currency);
+      }
       if (typeof currencySymbol === 'string' && currencySymbol.trim()) {
-        restaurantUpdates.currencySymbol = currencySymbol.trim();
+        restaurantUpdates.currencySymbol = resolveCurrencySymbol(currencySymbol);
       }
 
       if (Object.keys(restaurantUpdates).length > 0) {

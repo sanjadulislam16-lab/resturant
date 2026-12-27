@@ -14,7 +14,7 @@ export const DEFAULT_HERO_SLIDES: HeroOfferSlide[] = [
     id: 'feast',
     eyebrow: 'Evening Chef Tasting · Limited Seating',
     headline: 'Open-Hearth Saffron Feast for Table or Delivery',
-    subcopy: 'Complimentary Saffron Alphonso Mango Lassi on dine-in orders over $40 or 15% off pickup with EMBER15.',
+    subcopy: 'Complimentary Saffron Alphonso Mango Lassi on dine-in orders over ৳40 or 15% off pickup with EMBER15.',
     promoLabel: 'Code: EMBER15',
     imageUrl: '/src/assets/images/hero_saffron_ember_1795067718969.jpg',
     dishMatchName: 'Paneer Butter Masala',

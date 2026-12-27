@@ -220,7 +220,7 @@ export function CustomerAccountHub({ activeTab }: { activeTab: 'profile' | 'hist
   const [newAddrStreet, setNewAddrStreet] = useState('');
   const [newAddrCity, setNewAddrCity] = useState('New York, NY');
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const pointsPerDollar = settings?.pointsPerDollar ?? 10;
   const pointValueInCents = settings?.pointValueInCents ?? 1;
 

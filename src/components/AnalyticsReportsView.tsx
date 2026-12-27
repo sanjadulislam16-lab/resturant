@@ -66,7 +66,7 @@ export function AnalyticsReportsView() {
   // Receipt modal state
   const [receiptOrder, setReceiptOrder] = useState<OrderData | null>(null);
 
-  const symbol = restaurant?.currencySymbol || '$';
+  const symbol = restaurant?.currencySymbol || '৳';
   const currentCtx = useMemo(() => getCurrentCalendarContext(), []);
 
   const loadAnalytics = useCallback(async () => {

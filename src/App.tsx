@@ -12,12 +12,15 @@ import {
   ShoppingBag,
   Store,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AppProvider, useApp, type AppRoute } from './context/AppContext';
 import { DishModal } from './components/DishModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CallWaiterModal } from './components/CallWaiterModal';
+import { LiveOrderTrackerBar } from './components/LiveOrderTrackerBar';
 import { HomePage, AboutPage, ContactPage } from './pages/LandingAndInfoPages';
 import { MenuPage } from './pages/MenuPage';
 import { CartPage, CheckoutPage, OrderConfirmationPage } from './pages/CheckoutAndConfirmation';
@@ -57,6 +60,8 @@ function CustomerShell() {
     bootstrapError,
     refreshBootstrap,
     unreadOrderAlertCount,
+    soundEnabled,
+    toggleSound,
   } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
@@ -201,8 +206,28 @@ function CustomerShell() {
             ))}
           </nav>
 
-          {/* Zone 3: 1 primary action + mobile menu trigger */}
+          {/* Zone 3: Sound toggle + primary Cart action + mobile menu trigger */}
           <div className="flex items-center gap-2 shrink-0">
+            <motion.button
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.92 }}
+              type="button"
+              onClick={toggleSound}
+              aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+              aria-pressed={soundEnabled}
+              title={soundEnabled ? 'Electric sounds ON (click to mute)' : 'Electric sounds muted (click to enable)'}
+              className={`p-2 rounded-xl border transition-colors shrink-0 ${
+                soundEnabled
+                  ? 'liquid-glass text-[#143326] border-white/80 hover:border-[#C6923A]/60'
+                  : 'bg-white/45 border-[#D8DACE] text-[#7E8E85] hover:text-[#143326]'
+              }`}
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-4 h-4 text-[#C6923A]" />
+              ) : (
+                <VolumeX className="w-4 h-4" />
+              )}
+            </motion.button>
             <motion.button
               key={cartPulseKey}
               initial={cartPulseKey > 0 ? { scale: 1.15 } : false}
@@ -278,6 +303,8 @@ function CustomerShell() {
           )}
         </AnimatePresence>
       </header>
+
+      <LiveOrderTrackerBar />
 
       <main className="flex-1">
         {loading ? (
@@ -368,6 +395,8 @@ function OpsConsoleShell() {
     unreadOrderAlertCount,
     unreadOpsReadyCount,
     markOrderAlertsAsRead,
+    soundEnabled,
+    toggleSound,
   } = useApp();
   const [alertsOpen, setAlertsOpen] = useState(false);
   const alertsPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -423,6 +452,21 @@ function OpsConsoleShell() {
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              <motion.button
+                whileTap={{ scale: 0.92 }}
+                type="button"
+                onClick={toggleSound}
+                aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+                aria-pressed={soundEnabled}
+                title={soundEnabled ? 'Sound alerts ON (click to mute)' : 'Sound alerts muted (click to enable)'}
+                className={`p-1.5 rounded-lg border backdrop-blur-md transition-colors ${
+                  soundEnabled
+                    ? 'border-white/15 bg-white/8 text-[#D4A34F] hover:border-[#D4A34F]/55'
+                    : 'border-white/10 bg-white/4 text-[#7E9288] hover:text-[#CDE0D6]'
+                }`}
+              >
+                {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              </motion.button>
               <motion.button
                 whileTap={{ scale: 0.92 }}
                 type="button"

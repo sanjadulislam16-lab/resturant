@@ -111,8 +111,8 @@ var restaurants = pgTable("restaurants", {
   phone: text("phone").notNull(),
   email: text("email").notNull(),
   openingHours: text("opening_hours").notNull(),
-  currency: text("currency").default("USD").notNull(),
-  currencySymbol: text("currency_symbol").default("$").notNull(),
+  currency: text("currency").default("BDT").notNull(),
+  currencySymbol: text("currency_symbol").default("\u09F3").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull()
 });
 var restaurantSettings = pgTable("restaurant_settings", {
@@ -737,8 +737,8 @@ async function ensurePostgresSchemaTables() {
       "phone" text NOT NULL,
       "email" text NOT NULL,
       "opening_hours" text NOT NULL,
-      "currency" text DEFAULT 'USD' NOT NULL,
-      "currency_symbol" text DEFAULT '$' NOT NULL,
+      "currency" text DEFAULT 'BDT' NOT NULL,
+      "currency_symbol" text DEFAULT '৳' NOT NULL,
       "created_at" timestamp DEFAULT now() NOT NULL
     );
 
@@ -1101,7 +1101,7 @@ var DEFAULT_HERO_SLIDES = [
     id: "feast",
     eyebrow: "Evening Chef Tasting \xB7 Limited Seating",
     headline: "Open-Hearth Saffron Feast for Table or Delivery",
-    subcopy: "Complimentary Saffron Alphonso Mango Lassi on dine-in orders over $40 or 15% off pickup with EMBER15.",
+    subcopy: "Complimentary Saffron Alphonso Mango Lassi on dine-in orders over \u09F340 or 15% off pickup with EMBER15.",
     promoLabel: "Code: EMBER15",
     imageUrl: "/src/assets/images/hero_saffron_ember_1795067718969.jpg",
     dishMatchName: "Paneer Butter Masala",
@@ -1300,8 +1300,8 @@ async function runSeed() {
     phone: "+1 (212) 555-0194",
     email: "concierge@saffronember.com",
     openingHours: "Daily 08:00 AM \u2013 11:30 PM",
-    currency: "USD",
-    currencySymbol: "$"
+    currency: "BDT",
+    currencySymbol: "\u09F3"
   }).returning();
   await db.insert(restaurantSettings).values({
     restaurantId: restaurant.id,
@@ -1319,7 +1319,7 @@ async function runSeed() {
     minRedeemPoints: 100,
     maxRedeemPercent: 50,
     paymentMethods: ["card", "cash", "bkash", "nagad", "rocket", "bank_transfer"],
-    announcementText: "Complimentary Saffron Mango Lassi on dine-in orders over $40 \xB7 Use code EMBER15 for 15% off online pickup.",
+    announcementText: "Complimentary Saffron Mango Lassi on dine-in orders over \u09F340 \xB7 Use code EMBER15 for 15% off online pickup.",
     autoAcceptOrders: false
   });
   const passwordHash = await bcrypt.hash("SaffronDemo2026!", 10);
@@ -1820,7 +1820,7 @@ async function runSeed() {
     {
       code: "EMBER15",
       title: "15% Off Hearth Pickup & Online Orders",
-      description: "Valid on orders over $25 across all fire-kitchen specialties.",
+      description: "Valid on orders over \u09F325 across all fire-kitchen specialties.",
       discountType: "percent",
       discountValue: "15.00",
       minOrderAmount: "25.00",
@@ -1828,8 +1828,8 @@ async function runSeed() {
     },
     {
       code: "WELCOME10",
-      title: "$10 Off First Saffron Feast",
-      description: "Enjoy $10 off orders over $40 for new digital dining guests.",
+      title: "\u09F310 Off First Saffron Feast",
+      description: "Enjoy \u09F310 off orders over \u09F340 for new digital dining guests.",
       discountType: "fixed",
       discountValue: "10.00",
       minOrderAmount: "40.00",
@@ -1838,7 +1838,7 @@ async function runSeed() {
     {
       code: "FEAST20",
       title: "20% Weekend Biryani & Pizza Special",
-      description: "Applicable on orders above $55.",
+      description: "Applicable on orders above \u09F355.",
       discountType: "percent",
       discountValue: "20.00",
       minOrderAmount: "55.00",
@@ -1847,8 +1847,8 @@ async function runSeed() {
   ]);
   await db.insert(rewards).values([
     {
-      title: "$5 Saffron Table Credit",
-      description: "Instant $5 credit on your next dine-in, takeaway, or delivery order.",
+      title: "\u09F35 Saffron Table Credit",
+      description: "Instant \u09F35 credit on your next dine-in, takeaway, or delivery order.",
       pointsCost: 500,
       discountType: "fixed",
       discountValue: "5.00",
@@ -1857,8 +1857,8 @@ async function runSeed() {
       isActive: true
     },
     {
-      title: "$15 Signature Tasting Credit",
-      description: "Redeem 1,400 points for $15 off any chef tasting or family meal.",
+      title: "\u09F315 Signature Tasting Credit",
+      description: "Redeem 1,400 points for \u09F315 off any chef tasting or family meal.",
       pointsCost: 1400,
       discountType: "fixed",
       discountValue: "15.00",
@@ -2895,7 +2895,7 @@ var LOYALTY_MILESTONE_TIERS = [
     minPoints: 0,
     discountPercent: 0,
     minOrderAmount: 0,
-    perksSummary: "Earn 10 pts per $1 on every signed-in order"
+    perksSummary: "Earn 10 pts per \u09F31 on every signed-in order"
   },
   {
     id: "silver",
@@ -2903,7 +2903,7 @@ var LOYALTY_MILESTONE_TIERS = [
     minPoints: 750,
     discountPercent: 5,
     minOrderAmount: 15,
-    perksSummary: "5% automatic milestone discount on orders $15+"
+    perksSummary: "5% automatic milestone discount on orders \u09F315+"
   },
   {
     id: "gold",
@@ -2911,7 +2911,7 @@ var LOYALTY_MILESTONE_TIERS = [
     minPoints: 2e3,
     discountPercent: 10,
     minOrderAmount: 20,
-    perksSummary: "10% automatic milestone discount on orders $20+"
+    perksSummary: "10% automatic milestone discount on orders \u09F320+"
   },
   {
     id: "platinum",
@@ -2919,7 +2919,7 @@ var LOYALTY_MILESTONE_TIERS = [
     minPoints: 5e3,
     discountPercent: 15,
     minOrderAmount: 25,
-    perksSummary: "15% automatic milestone discount on orders $25+"
+    perksSummary: "15% automatic milestone discount on orders \u09F325+"
   }
 ];
 function getUnlockedMilestone(totalPoints) {
@@ -3020,6 +3020,18 @@ function resolvePublicAppOrigin(env) {
     }
   }
   return DEFAULT_PUBLIC_APP_ORIGIN;
+}
+
+// src/utils/currency.ts
+var DEFAULT_CURRENCY_CODE = "BDT";
+var DEFAULT_CURRENCY_SYMBOL = "\u09F3";
+function resolveCurrencyCode(code) {
+  const trimmed = typeof code === "string" ? code.trim().toUpperCase() : "";
+  return trimmed || DEFAULT_CURRENCY_CODE;
+}
+function resolveCurrencySymbol(symbol) {
+  const trimmed = typeof symbol === "string" ? symbol.trim() : "";
+  return trimmed || DEFAULT_CURRENCY_SYMBOL;
 }
 
 // src/server/createApiApp.ts
@@ -3611,7 +3623,7 @@ function createApiApp(options) {
         targetRole: "kitchen",
         orderId: createdOrder.id,
         title: `New Order \xB7 ${createdOrder.orderNumber}`,
-        message: `${orderType === "dine_in" ? `Table ${verifiedTable?.tableNumber}` : orderType.toUpperCase()} \u2014 ${verifiedLineItems.length} items ($${totals.totalAmount.toFixed(2)})`,
+        message: `${orderType === "dine_in" ? `Table ${verifiedTable?.tableNumber}` : orderType.toUpperCase()} \u2014 ${verifiedLineItems.length} items (${resolveCurrencySymbol(restaurant.currencySymbol)}${totals.totalAmount.toFixed(2)})`,
         channel: "in_app"
       });
       const hydratedOrder = await getHydratedOrderById(createdOrder.id);
@@ -3781,8 +3793,10 @@ function createApiApp(options) {
           nextManualDiscountPercent: rawPct
         });
         if (recalc.totalAmount < alreadyPaid - 0.01) {
+          const [rest] = await db.select({ currencySymbol: restaurants.currencySymbol }).from(restaurants).where(eq4(restaurants.id, order.restaurantId)).limit(1);
+          const sym = rest?.currencySymbol || DEFAULT_CURRENCY_SYMBOL;
           return res.status(400).json({
-            error: `Discount reduces total ($${recalc.totalAmount.toFixed(2)}) below already paid amount ($${alreadyPaid.toFixed(2)}).`
+            error: `Discount reduces total (${sym}${recalc.totalAmount.toFixed(2)}) below already paid amount (${sym}${alreadyPaid.toFixed(2)}).`
           });
         }
         const nextLabel = recalc.nextManualDiscountPercent > 0 ? label?.trim().slice(0, 60) || null : null;
@@ -4496,6 +4510,7 @@ function createApiApp(options) {
         phone,
         email,
         openingHours,
+        currency,
         currencySymbol,
         taxRatePercent,
         serviceChargePercent,
@@ -4509,7 +4524,7 @@ function createApiApp(options) {
         autoAcceptOrders,
         heroSlides
       } = req.body;
-      const validationError = validateBoundedNumber(pointsPerDollar, 0, 1e4, "Points per dollar must be between 0 and 10,000.") ?? validateBoundedNumber(pointValueInCents, 1, 1e3, "Point value in cents must be between 1 and 1,000.") ?? validateBoundedNumber(minRedeemPoints, 1, 1e5, "Minimum redeem points must be at least 1.") ?? validateBoundedNumber(maxRedeemPercent, 0, 100, "Max redeem percent must be between 0 and 100.");
+      const validationError = validateBoundedNumber(pointsPerDollar, 0, 1e4, "Points per \u09F31 must be between 0 and 10,000.") ?? validateBoundedNumber(pointValueInCents, 1, 1e3, "Point value (poisha) must be between 1 and 1,000.") ?? validateBoundedNumber(minRedeemPoints, 1, 1e5, "Minimum redeem points must be at least 1.") ?? validateBoundedNumber(maxRedeemPercent, 0, 100, "Max redeem percent must be between 0 and 100.");
       if (validationError) {
         return res.status(400).json({ error: validationError });
       }
@@ -4529,8 +4544,11 @@ function createApiApp(options) {
       if (typeof phone === "string" && phone.trim()) restaurantUpdates.phone = phone.trim();
       if (typeof email === "string" && email.trim()) restaurantUpdates.email = email.trim();
       if (typeof openingHours === "string" && openingHours.trim()) restaurantUpdates.openingHours = openingHours.trim();
+      if (typeof currency === "string" && currency.trim()) {
+        restaurantUpdates.currency = resolveCurrencyCode(currency);
+      }
       if (typeof currencySymbol === "string" && currencySymbol.trim()) {
-        restaurantUpdates.currencySymbol = currencySymbol.trim();
+        restaurantUpdates.currencySymbol = resolveCurrencySymbol(currencySymbol);
       }
       if (Object.keys(restaurantUpdates).length > 0) {
         await db.update(restaurants).set(restaurantUpdates).where(eq4(restaurants.id, restaurant.id));

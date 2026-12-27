@@ -13,7 +13,7 @@ const REQUEST_OPTIONS = [
 ];
 
 export function CallWaiterModal() {
-  const { callWaiterOpen, setCallWaiterOpen, activeTableLock, tables, notify } = useApp();
+  const { callWaiterOpen, setCallWaiterOpen, activeTableLock, tables, notify, playSound } = useApp();
   const [selectedTable, setSelectedTable] = useState(activeTableLock?.tableNumber || 'T01');
   const [requestType, setRequestType] = useState('water');
   const [note, setNote] = useState('');
@@ -38,6 +38,7 @@ export function CallWaiterModal() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to send request');
       setSent(true);
+      playSound('waiterCall');
       notify(`Floor staff notified for Table ${effectiveTable}`, 'success');
       setTimeout(() => {
         setSent(false);
